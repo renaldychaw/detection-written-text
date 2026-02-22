@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuthentiText — AI vs Human Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo-wrap">
+    <div class="logo">Authenti<span>Text</span></div>
+    <div class="logo-sub">X 2026 · AI Detector</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Navigation</div>
+    <div class="nav-item active" onclick="navigate('overview')">
+      <span class="nav-icon">◈</span> Overview
+    </div>
+    <div class="nav-item" onclick="navigate('classifier')">
+      <span class="nav-icon">⬡</span> Klasifikasi
+    </div>
+    <div class="nav-item" onclick="navigate('models')">
+      <span class="nav-icon">◉</span> Model Performance
+    </div>
+    <div class="nav-item" onclick="navigate('features')">
+      <span class="nav-icon">◫</span> Feature Importance
+    </div>
+    <div class="nav-item" onclick="navigate('matrix')">
+      <span class="nav-icon">▦</span> Confusion Matrix
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ═══════════════════════════════ OVERVIEW ═══════════════════════════════ -->
+  <div class="page active" id="page-overview">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Dashboard Overview</div>
+        <div class="desc-text">Dataset AuthentiText X 2026 — AI vs Human Text Detection</div>
+      </div>
+      <div class="page-badge">
+        <span class="pulse"></span> 1K Samples · CRISP-DM
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-grid">
+      <div class="stat-card blue">
+        <div class="stat-label">Total Samples</div>
+        <div class="stat-value">1,000</div>
+        <div class="stat-sub">Dataset balanced</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">AI Generated</div>
+        <div class="stat-value">463</div>
+        <div class="stat-sub">46.3% dari total</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Human Written</div>
+        <div class="stat-value">537</div>
+        <div class="stat-sub">53.7% dari total</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-label">Total Features</div>
+        <div class="stat-value">13</div>
+        <div class="stat-sub">8 asli + 4 derived + 1 encoded</div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW 1 -->
+    <div class="overview-charts">
+      <div class="panel">
+        <div class="panel-title">Distribusi Kelas Target</div>
+        <div class="panel-sub">Perbandingan teks AI vs Human dalam dataset</div>
+        <div class="chart-container" style="height:230px">
+          <canvas id="distChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Proporsi Dataset</div>
+        <div class="panel-sub">Rasio imbalance: 1.16× (relatif seimbang)</div>
+        <div style="display:flex; align-items:center; justify-content:center; height:230px">
+          <div>
+            <div class="donut-wrap">
+              <canvas id="donutChart" width="150" height="150"></canvas>
+              <div class="donut-center">
+                <div class="donut-center-val" style="color:var(--green)">53.7%</div>
+                <div class="donut-center-label">HUMAN</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:16px; justify-content:center; margin-top:14px">
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+                <div class="dot" style="background:var(--orange)"></div> AI (463)
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+                <div class="dot" style="background:var(--green)"></div> Human (537)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW 2 -->
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Perbandingan Rata-rata Fitur</div>
+        <div class="panel-sub">Nilai rata-rata fitur utama per kelas (dinormalisasi 0–1)</div>
+        <div class="chart-container" style="height:240px">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Rata-rata Model Performance</div>
+        <div class="panel-sub">Akurasi, F1-Score, dan ROC-AUC semua model</div>
+        <div class="chart-container" style="height:240px">
+          <canvas id="perfBarChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEATURE STATS TABLE -->
+    <div class="panel full-col">
+      <div class="panel-title">Statistik Fitur per Kelas</div>
+      <div class="panel-sub">Perbandingan rata-rata nilai fitur antara teks AI dan Human</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fitur</th>
+            <th>Rata-rata AI</th>
+            <th>Rata-rata Human</th>
+            <th>Selisih</th>
+            <th>Diskriminatif?</th>
+          </tr>
+        </thead>
+        <tbody id="featureStatsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ CLASSIFIER ═══════════════════════════════ -->
+  <div class="page" id="page-classifier">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Klasifikasi Teks</div>
+        <div class="desc-text">Masukkan nilai fitur dan pilih model untuk prediksi</div>
+      </div>
+      <div class="page-badge"><span class="pulse"></span> Real-time Inference</div>
+    </div>
+
+    <div class="info-box">
+      <strong>Cara Penggunaan:</strong> Atur nilai slider sesuai karakteristik teks yang ingin dianalisis, pilih model klasifikasi, lalu klik <strong>Klasifikasikan</strong>. Hasil prediksi beserta probabilitas dan penjelasan fitur akan muncul di panel kanan.
+    </div>
+
+    <!-- MODEL PICKER -->
+    <div style="margin-bottom:16px">
+      <div class="panel-title" style="margin-bottom:10px">Pilih Model Klasifikasi</div>
+      <div class="model-picker" id="modelPicker">
+        <div class="model-chip active" data-model="Random Forest" onclick="selectModel(this)">Random Forest</div>
+        <div class="model-chip" data-model="Gradient Boosting" onclick="selectModel(this)">Gradient Boosting</div>
+        <div class="model-chip" data-model="Extra Trees" onclick="selectModel(this)">Extra Trees</div>
+        <div class="model-chip" data-model="AdaBoost" onclick="selectModel(this)">AdaBoost</div>
+        <div class="model-chip" data-model="Decision Tree" onclick="selectModel(this)">Decision Tree</div>
+        <div class="model-chip" data-model="Logistic Regression" onclick="selectModel(this)">Logistic Regression</div>
+        <div class="model-chip" data-model="Naive Bayes" onclick="selectModel(this)">Naive Bayes</div>
+      </div>
+    </div>
+
+    <div class="classifier-wrap">
+      <!-- INPUT SLIDERS -->
+      <div class="panel">
+        <div class="panel-title">Parameter Input</div>
+        <div class="panel-sub">Atur nilai fitur teks yang akan diklasifikasikan</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Generation Confidence Score</span>
+                <span class="slider-val" id="val-gcs">0.50</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.5" id="sl-gcs"
+                oninput="document.getElementById('val-gcs').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Perplexity Score</span>
+                <span class="slider-val" id="val-perp">55.00</span>
+              </div>
+              <input type="range" min="10" max="100" step="0.5" value="55" id="sl-perp"
+                oninput="document.getElementById('val-perp').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Burstiness Index</span>
+                <span class="slider-val" id="val-burst">0.51</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.51" id="sl-burst"
+                oninput="document.getElementById('val-burst').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Lexical Diversity Ratio</span>
+                <span class="slider-val" id="val-lex">0.49</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.49" id="sl-lex"
+                oninput="document.getElementById('val-lex').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Syntactic Variability</span>
+                <span class="slider-val" id="val-syn">0.50</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.5" id="sl-syn"
+                oninput="document.getElementById('val-syn').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+          </div>
+          <div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Semantic Coherence Score</span>
+                <span class="slider-val" id="val-sem">0.49</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.49" id="sl-sem"
+                oninput="document.getElementById('val-sem').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Readability Grade Level</span>
+                <span class="slider-val" id="val-read">10.56</span>
+              </div>
+              <input type="range" min="5" max="16" step="0.1" value="10.56" id="sl-read"
+                oninput="document.getElementById('val-read').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+            <div class="slider-group" style="margin-bottom:16px">
+              <div class="slider-header">
+                <span class="slider-name">Prompt Complexity Score</span>
+                <span class="slider-val" id="val-pcs">0.50</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.5" id="sl-pcs"
+                oninput="document.getElementById('val-pcs').textContent=parseFloat(this.value).toFixed(2)">
+            </div>
+
+            <div class="select-wrap" style="margin-bottom:16px">
+              <div class="slider-name" style="margin-bottom:6px">Model Source</div>
+              <select id="sel-source">
+                <option value="0">Claude</option>
+                <option value="1">GPT-4</option>
+                <option value="2" selected>Human</option>
+              </select>
+            </div>
+
+            <!-- PRESET BUTTONS -->
+            <div style="margin-bottom:8px">
+              <div class="slider-name" style="margin-bottom:8px; font-size:11px; color:var(--text3)">Preset Contoh</div>
+              <div style="display:flex;gap:8px">
+                <button onclick="applyPreset('ai')" style="flex:1;background:rgba(255,112,67,0.1);border:1px solid rgba(255,112,67,0.3);color:var(--orange);padding:8px;border-radius:6px;cursor:pointer;font-size:12px;font-family:var(--font-body)">🤖 AI Typical</button>
+                <button onclick="applyPreset('human')" style="flex:1;background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.25);color:var(--green);padding:8px;border-radius:6px;cursor:pointer;font-size:12px;font-family:var(--font-body)">🧠 Human Typical</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="classify-btn" onclick="runClassification()">
+          ⬡ Klasifikasikan Teks
+        </button>
+      </div>
+
+      <!-- RESULT PANEL -->
+      <div class="result-panel">
+        <div class="panel-title">Hasil Klasifikasi</div>
+
+        <div class="result-verdict neutral" id="verdict-box">
+          <div class="verdict-icon">◈</div>
+          <div class="verdict-label neutral">Belum Dianalisis</div>
+          <div class="verdict-conf">Atur parameter dan klik Klasifikasikan</div>
+        </div>
+
+        <div>
+          <div class="feat-breakdown-title">Probabilitas Kelas</div>
+          <div class="prob-bar-label">
+            <span style="color:var(--orange)">🤖 AI Generated</span>
+            <span id="prob-ai-val" style="font-family:var(--font-mono);color:var(--orange)">—</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill ai" id="prob-ai-bar" style="width:0%"></div></div>
+          <div class="prob-bar-label">
+            <span style="color:var(--green)">🧠 Human Written</span>
+            <span id="prob-human-val" style="font-family:var(--font-mono);color:var(--green)">—</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill human" id="prob-human-bar" style="width:0%"></div></div>
+        </div>
+
+        <div class="separator"></div>
+
+        <div>
+          <div class="feat-breakdown-title">Analisis Fitur Utama</div>
+          <div id="feat-breakdown"></div>
+        </div>
+
+        <div class="separator"></div>
+
+        <div>
+          <div class="feat-breakdown-title">Info Model Terpilih</div>
+          <div id="model-info-box" style="font-size:12px;color:var(--text2);line-height:1.6"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ MODEL PERFORMANCE ═══════════════════════════════ -->
+  <div class="page" id="page-models">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Model Performance</div>
+        <div class="desc-text">Perbandingan semua model klasifikasi yang dilatih</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-bottom:20px">
+      <div class="panel">
+        <div class="panel-title">Akurasi per Model</div>
+        <div class="panel-sub">Test accuracy (%) pada 200 sampel test set</div>
+        <div class="chart-container" style="height:260px">
+          <canvas id="accChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Multi-Metric Comparison</div>
+        <div class="panel-sub">Accuracy, F1-Score, dan ROC-AUC berdampingan</div>
+        <div class="chart-container" style="height:260px">
+          <canvas id="multiMetricChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel full-col">
+      <div class="panel-title">Rangkuman Semua Model</div>
+      <div class="panel-sub">Diurutkan berdasarkan Test Accuracy</div>
+      <table class="data-table" id="modelTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Model</th>
+            <th>Accuracy</th>
+            <th>F1-Score</th>
+            <th>ROC-AUC</th>
+            <th>Tipe</th>
+          </tr>
+        </thead>
+        <tbody id="modelTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ FEATURE IMPORTANCE ═══════════════════════════════ -->
+  <div class="page" id="page-features">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Feature Importance</div>
+        <div class="desc-text">Kontribusi relatif setiap fitur dalam model klasifikasi</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px">
+      <div class="panel-title" style="margin-bottom:10px">Pilih Model</div>
+      <div class="fi-model-selector" id="fiModelSelector">
+        <div class="model-chip active" data-model="Random Forest" onclick="selectFIModel(this)">Random Forest</div>
+        <div class="model-chip" data-model="Gradient Boosting" onclick="selectFIModel(this)">Gradient Boosting</div>
+        <div class="model-chip" data-model="Extra Trees" onclick="selectFIModel(this)">Extra Trees</div>
+        <div class="model-chip" data-model="AdaBoost" onclick="selectFIModel(this)">AdaBoost</div>
+        <div class="model-chip" data-model="Decision Tree" onclick="selectFIModel(this)">Decision Tree</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Feature Importance Chart</div>
+        <div class="panel-sub" id="fi-panel-sub">Kontribusi fitur pada model Random Forest</div>
+        <div class="chart-container" style="height:350px">
+          <canvas id="fiChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Ranking Fitur</div>
+        <div class="panel-sub">Diurutkan dari paling berpengaruh</div>
+        <table class="data-table">
+          <thead><tr><th>Rank</th><th>Fitur</th><th>Importance</th><th>Kontribusi</th></tr></thead>
+          <tbody id="fiTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel full-col" style="margin-top:20px">
+      <div class="panel-title">Keterangan Fitur</div>
+      <div class="panel-sub">Deskripsi dan interpretasi setiap fitur</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px" id="featDescGrid"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ CONFUSION MATRIX ═══════════════════════════════ -->
+  <div class="page" id="page-matrix">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Confusion Matrix</div>
+        <div class="desc-text">Analisis kesalahan prediksi per model</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px">
+      <div class="panel-title" style="margin-bottom:10px">Pilih Model</div>
+      <div class="fi-model-selector" id="cmModelSelector">
+        <div class="model-chip active" data-model="Random Forest" onclick="selectCMModel(this)">Random Forest</div>
+        <div class="model-chip" data-model="Gradient Boosting" onclick="selectCMModel(this)">Gradient Boosting</div>
+        <div class="model-chip" data-model="Extra Trees" onclick="selectCMModel(this)">Extra Trees</div>
+        <div class="model-chip" data-model="AdaBoost" onclick="selectCMModel(this)">AdaBoost</div>
+        <div class="model-chip" data-model="Decision Tree" onclick="selectCMModel(this)">Decision Tree</div>
+        <div class="model-chip" data-model="Logistic Regression" onclick="selectCMModel(this)">Logistic Regression</div>
+        <div class="model-chip" data-model="Naive Bayes" onclick="selectCMModel(this)">Naive Bayes</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Confusion Matrix</div>
+        <div class="panel-sub" id="cm-model-label">Random Forest</div>
+        <div style="margin-top:20px">
+          <!-- AXIS LABELS -->
+          <div style="display:flex;margin-bottom:8px">
+            <div style="width:90px"></div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <div style="width:90px;text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text3)">PRED AI</div>
+              <div style="width:90px;text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text3)">PRED HUMAN</div>
+            </div>
+          </div>
+          <div class="cm-grid">
+            <div></div>
+            <div class="cm-label" style="font-size:10px;color:var(--text3);writing-mode:initial">PRED AI</div>
+            <div class="cm-label" style="font-size:10px;color:var(--text3)">PRED HUMAN</div>
+
+            <div class="cm-label" style="width:90px;text-align:right;padding-right:10px">ACTUAL<br>AI</div>
+            <div class="cm-cell cm-tp" id="cm-tp">—</div>
+            <div class="cm-cell cm-fn" id="cm-fn">—</div>
+
+            <div class="cm-label" style="width:90px;text-align:right;padding-right:10px">ACTUAL<br>HUMAN</div>
+            <div class="cm-cell cm-fp" id="cm-fp">—</div>
+            <div class="cm-cell cm-tn" id="cm-tn">—</div>
+          </div>
+
+          <!-- LEGEND -->
+          <div style="display:flex;gap:16px;margin-top:20px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+              <div style="width:12px;height:12px;border-radius:3px;background:rgba(0,229,160,0.25)"></div>TP: Benar AI
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+              <div style="width:12px;height:12px;border-radius:3px;background:rgba(79,142,255,0.2)"></div>TN: Benar Human
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+              <div style="width:12px;height:12px;border-radius:3px;background:rgba(255,112,67,0.2)"></div>FP: Human → AI
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+              <div style="width:12px;height:12px;border-radius:3px;background:rgba(255,213,79,0.2)"></div>FN: AI → Human
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Metrik Turunan</div>
+        <div class="panel-sub">Dihitung dari confusion matrix</div>
+        <div id="derived-metrics" style="margin-top:16px"></div>
+
+        <div class="separator" style="margin:20px 0"></div>
+
+        <div class="panel-title" style="margin-bottom:8px">Interpretasi</div>
+        <div id="cm-interpretation" style="font-size:13px;color:var(--text2);line-height:1.7"></div>
+      </div>
+    </div>
+
+    <!-- ALL MODELS CM -->
+    <div class="panel full-col" style="margin-top:20px">
+      <div class="panel-title">Perbandingan Confusion Matrix Semua Model</div>
+      <div class="panel-sub">Ringkasan TP, TN, FP, FN dalam tabel</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>TP (AI→AI)</th>
+            <th>FN (AI→Human)</th>
+            <th>FP (Human→AI)</th>
+            <th>TN (Human→Human)</th>
+            <th>Accuracy</th>
+          </tr>
+        </thead>
+        <tbody id="allCMTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+<script src="script.js"></script>
+</body>
+</html>
